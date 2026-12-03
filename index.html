@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>n8n Lab — Atividade Prática (Do Avançado ao Básico)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link visually-hidden">Ir para o conteúdo principal</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#topo" class="brand">
+        <span class="brand-badge" aria-hidden="true">n8n</span>
+        <span>n8n Lab · Aula Prática</span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="primary-nav" aria-label="Navegação principal">
+          <ul>
+            <li><a href="#pratica">Aplicação ao Vivo</a></li>
+            <li><a href="#avancado">1. Avançado</a></li>
+            <li><a href="#intermediario">2. Intermediário</a></li>
+            <li><a href="#basico">3. Básico</a></li>
+            <li><a href="#recursos">Sites &amp; YouTube</a></li>
+          </ul>
+        </nav>
+        <button type="button" id="theme-toggle" class="btn-theme" aria-pressed="false">
+          Alternar tema
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo-principal">
+    <!-- Hero: Metodologia Top-Down -->
+    <section id="topo" class="hero">
+      <div class="container">
+        <span class="hero-eyebrow">Atividade de Aula · Metodologia Engenharia Reversa</span>
+        <h1>Aprenda n8n na prática: do sistema completo até o primeiro nó</h1>
+        <p class="hero-lead">
+          Em vez de começar por definições abstratas, você vai testar agora um
+          <strong>Portal de Triagem Inteligente de Chamados</strong> integrado ao n8n (no modo simulado ou conectado ao seu n8n real) e depois desmontar a arquitetura passo a passo — do nível <strong>avançado</strong> ao <strong>básico</strong>.
+        </p>
+
+        <ol class="roadmap-pills">
+          <li>
+            <a class="roadmap-pill" href="#pratica">
+              <span class="roadmap-step">Passo 0 · Na Prática</span>
+              <span class="roadmap-title">Testar a Aplicação Real</span>
+              <span class="roadmap-desc">Envie um chamado via formulário e veja o Webhook + Roteamento acontecerem.</span>
+            </a>
+          </li>
+          <li>
+            <a class="roadmap-pill" href="#avancado">
+              <span class="roadmap-step">Nível Avançado</span>
+              <span class="roadmap-title">Arquitetura &amp; Importação</span>
+              <span class="roadmap-desc">Inspecione cada nó do fluxo completo e baixe o <code>.json</code> pronto para o n8n.</span>
+            </a>
+          </li>
+          <li>
+            <a class="roadmap-pill" href="#intermediario">
+              <span class="roadmap-step">Nível Intermediário</span>
+              <span class="roadmap-title">JSON, Expressões &amp; HTTP</span>
+              <span class="roadmap-desc">Entenda como dados trafegam entre nós usando <code>{{ $json }}</code> e APIs.</span>
+            </a>
+          </li>
+          <li>
+            <a class="roadmap-pill" href="#basico">
+              <span class="roadmap-step">Nível Básico</span>
+              <span class="roadmap-title">Fundamentos do Zero</span>
+              <span class="roadmap-desc">Suba o n8n no seu computador e complete o checklist da aula.</span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Seção 0: Aplicação Prática Aplicável -->
+    <section id="pratica" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <span class="level-badge level-live">Aplicação Prática · Webhook em Tempo Real</span>
+          <h2>Central de Triagem Inteligente (Site + n8n)</h2>
+          <p>
+            Este formulário simula um portal real de atendimento ou captação de leads. Quando você clica em enviar, o navegador dispara um <code>POST</code> com JSON para um <strong>Webhook do n8n</strong>, que calcula a prioridade, escolhe o departamento e devolve um protocolo na hora.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <!-- Coluna Esquerda: Formulário -->
+          <div class="card">
+            <form id="triagem-form" aria-labelledby="form-heading" novalidate>
+              <h3 id="form-heading" style="margin-top: 0;">Abrir Chamado / Enviar Lead</h3>
+
+              <fieldset class="mode-switcher">
+                <legend>Modo de execução do fluxo</legend>
+                <div class="mode-options">
+                  <label class="radio-inline" for="mode-sim">
+                    <input type="radio" id="mode-sim" name="exec_mode" value="simulator" checked>
+                    Simulador didático (sem instalar nada)
+                  </label>
+                  <label class="radio-inline" for="mode-live">
+                    <input type="radio" id="mode-live" name="exec_mode" value="live">
+                    Webhook real do meu n8n
+                  </label>
+                </div>
+
+                <div id="webhook-url-container" class="webhook-url-box" hidden>
+                  <div class="field" style="margin-block-end: 0;">
+                    <label for="webhook-url">URL do Webhook no n8n <span aria-hidden="true">*</span></label>
+                    <span id="webhook-url-hint" class="hint">Ex.: http://localhost:5678/webhook-test/triagem-aula</span>
+                    <input
+                      type="url"
+                      id="webhook-url"
+                      name="webhook_url"
+                      value="http://localhost:5678/webhook-test/triagem-aula"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      aria-describedby="webhook-url-hint"
+                      data-error="webhook-url-error"
+                    >
+                    <div id="webhook-url-error" class="error-msg">
+                      <span role="img" aria-label="Erro">❌</span> Informe uma URL HTTP/HTTPS válida do seu Webhook n8n.
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="nome">Nome completo <span aria-hidden="true">*</span></label>
+                <span id="nome-hint" class="hint">Mínimo de 2 caracteres.</span>
+                <input
+                  type="text"
+                  id="nome"
+                  name="nome"
+                  autocomplete="name"
+                  required
+                  minlength="2"
+                  aria-describedby="nome-hint"
+                  data-error="nome-error"
+                  enterkeyhint="next"
+                >
+                <div id="nome-error" class="error-msg">
+                  <span role="img" aria-label="Erro">❌</span> Digite seu nome (pelo menos 2 caracteres).
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="email">E-mail de contato <span aria-hidden="true">*</span></label>
+                <span id="email-hint" class="hint">Formato esperado: voce@exemplo.com</span>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  autocomplete="email"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  required
+                  aria-describedby="email-hint"
+                  data-error="email-error"
+                  enterkeyhint="next"
+                >
+                <div id="email-error" class="error-msg">
+                  <span role="img" aria-label="Erro">❌</span> Informe um endereço de e-mail válido, como voce@exemplo.com.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="categoria">Departamento (Roteamento Switch) <span aria-hidden="true">*</span></label>
+                <span id="categoria-hint" class="hint">O nó Switch no n8n enviará para equipes diferentes.</span>
+                <select
+                  id="categoria"
+                  name="categoria"
+                  required
+                  aria-describedby="categoria-hint"
+                  data-error="categoria-error"
+                >
+                  <option value="suporte">Suporte Técnico (Engenharia N2)</option>
+                  <option value="comercial">Comercial / Orçamento (SDR)</option>
+                  <option value="financeiro">Financeiro / Cobrança (Controladoria)</option>
+                </select>
+                <div id="categoria-error" class="error-msg">
+                  <span role="img" aria-label="Erro">❌</span> Selecione uma categoria de atendimento.
+                </div>
+              </div>
+
+              <fieldset class="radio-group-fieldset">
+                <legend>Nível de urgência</legend>
+                <div class="mode-options">
+                  <label class="radio-inline" for="urg-baixa">
+                    <input type="radio" id="urg-baixa" name="urgencia" value="baixa">
+                    Baixa (score 20)
+                  </label>
+                  <label class="radio-inline" for="urg-media">
+                    <input type="radio" id="urg-media" name="urgencia" value="media" checked>
+                    Média (score 50)
+                  </label>
+                  <label class="radio-inline" for="urg-alta">
+                    <input type="radio" id="urg-alta" name="urgencia" value="alta">
+                    Alta (score 90)
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="mensagem">Descrição do pedido <span aria-hidden="true">*</span></label>
+                <span id="mensagem-hint" class="hint">Descreva o problema ou solicitação (mínimo 10 caracteres).</span>
+                <textarea
+                  id="mensagem"
+                  name="mensagem"
+                  required
+                  minlength="10"
+                  aria-describedby="mensagem-hint"
+                  data-error="mensagem-error"
+                ></textarea>
+                <div id="mensagem-error" class="error-msg">
+                  <span role="img" aria-label="Erro">❌</span> Escreva uma mensagem com pelo menos 10 caracteres.
+                </div>
+              </div>
+
+              <div class="actions-row">
+                <button type="submit" id="submit-btn" class="btn-primary">
+                  Disparar para o n8n
+                </button>
+                <button type="button" id="fill-demo-btn" class="btn-secondary">
+                  Preencher exemplo
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Coluna Direita: Execução em Tempo Real -->
+          <div class="card execution-panel">
+            <div>
+              <h3 style="margin-top: 0; margin-bottom: 0.35rem;">Execução do Workflow n8n</h3>
+              <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;">
+                Acompanhe a trilha de execução desde o disparo HTTP até a resposta JSON.
+              </p>
+            </div>
+
+            <div class="pipeline-live" aria-label="Etapas de execução do fluxo">
+              <div class="live-node" data-step="webhook">
+                <div>
+                  <strong>1. Webhook (Trigger)</strong>
+                  <small>Recebe requisição POST em JSON</small>
+                </div>
+                <span class="node-state">Aguardando</span>
+              </div>
+              <div class="live-node" data-step="code">
+                <div>
+                  <strong>2. Code (JavaScript)</strong>
+                  <small>Normaliza dados, gera protocolo e score</small>
+                </div>
+                <span class="node-state">Aguardando</span>
+              </div>
+              <div class="live-node" data-step="switch">
+                <div>
+                  <strong>3. Switch (Roteador)</strong>
+                  <small>Avalia <code>$json.categoria</code></small>
+                </div>
+                <span class="node-state">Aguardando</span>
+              </div>
+              <div class="live-node" data-step="set">
+                <div>
+                  <strong>4. Edit Fields / Set</strong>
+                  <small>Define equipe destino, SLA e resposta</small>
+                </div>
+                <span class="node-state">Aguardando</span>
+              </div>
+              <div class="live-node" data-step="respond">
+                <div>
+                  <strong>5. Respond to Webhook</strong>
+                  <small>Retorna HTTP 200 JSON para este site</small>
+                </div>
+                <span class="node-state">Aguardando</span>
+              </div>
+            </div>
+
+            <div id="execution-status" class="status-banner" role="status" aria-live="polite">
+              Preencha o formulário ao lado e clique em <strong>Disparar para o n8n</strong>.
+            </div>
+
+            <div>
+              <h4 style="margin: 0 0 0.45rem; font-size: 0.92rem;">Payload enviado + Resposta recebida (JSON)</h4>
+              <pre id="json-output" class="code-block"><code>{
+  "aguardando": "Envie o formulário para visualizar os dados trafegando pelo n8n."
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 1: Nível Avançado (Visão de Arquitetura + Importação) -->
+    <section id="avancado" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <span class="level-badge level-adv">Nível Avançado · Arquitetura &amp; Produção</span>
+          <h2>1. Como o sistema funciona por completo (Engenharia Reversa)</h2>
+          <p>
+            No mercado profissional, o n8n funciona como um <strong>orquestrador de backend visual</strong>. Clique em qualquer nó do diagrama abaixo para inspecionar o código, as expressões e o JSON de entrada/saída de cada etapa.
+          </p>
+        </div>
+
+        <!-- Diagrama Interativo de Nós -->
+        <div class="workflow-canvas" role="group" aria-label="Inspetor interativo dos nós do workflow">
+          <button type="button" class="canvas-node-btn" data-node="webhook" aria-pressed="true">
+            <span class="canvas-node-type">Trigger · Webhook</span>
+            <span class="canvas-node-title">Webhook POST</span>
+          </button>
+          <span class="canvas-arrow" aria-hidden="true">→</span>
+          <button type="button" class="canvas-node-btn" data-node="code" aria-pressed="false">
+            <span class="canvas-node-type">Transform · Code</span>
+            <span class="canvas-node-title">Code (JS)</span>
+          </button>
+          <span class="canvas-arrow" aria-hidden="true">→</span>
+          <button type="button" class="canvas-node-btn" data-node="switch" aria-pressed="false">
+            <span class="canvas-node-type">Logic · Switch</span>
+            <span class="canvas-node-title">Switch Categoria</span>
+          </button>
+          <span class="canvas-arrow" aria-hidden="true">→</span>
+          <button type="button" class="canvas-node-btn" data-node="set" aria-pressed="false">
+            <span class="canvas-node-type">Data · Edit Fields</span>
+            <span class="canvas-node-title">Set Equipe &amp; SLA</span>
+          </button>
+          <span class="canvas-arrow" aria-hidden="true">→</span>
+          <button type="button" class="canvas-node-btn" data-node="respond" aria-pressed="false">
+            <span class="canvas-node-type">Output · Response</span>
+            <span class="canvas-node-title">Respond to Webhook</span>
+          </button>
+        </div>
+
+        <div class="card" style="margin-block-end: 1.5rem;">
+          <h3 id="inspector-title" style="margin-top: 0;">Nó 1: Webhook (Trigger HTTP POST)</h3>
+          <p id="inspector-desc" style="color: var(--text-muted); margin-top: 0;">
+            É a porta de entrada da API. Ele cria uma URL única no n8n capaz de escutar requisições vindas de sites, formulários, gateways de pagamento ou WhatsApp.
+          </p>
+
+          <div class="inspector-grid">
+            <div>
+              <h4 style="margin: 0 0 0.4rem; font-size: 0.9rem;">Configuração / Expressão no n8n</h4>
+              <pre id="inspector-config" class="code-block"><code></code></pre>
+            </div>
+            <div>
+              <h4 style="margin: 0 0 0.4rem; font-size: 0.9rem;">Exemplo de Saída (Output JSON)</h4>
+              <pre id="inspector-output" class="code-block"><code></code></pre>
+            </div>
+          </div>
+
+          <div class="callout-box">
+            <strong>Por que isso é avançado na prática?</strong>
+            <ul style="margin: 0.4rem 0 0; padding-inline-start: 1.25rem;">
+              <li><strong>Webhook Síncrono (<code>responseNode</code>):</strong> Em vez de responder "Workflow started" imediatamente, seguramos a conexão HTTP aberta até o nó <code>Respond to Webhook</code> devolver dados processados para o front-end.</li>
+              <li><strong>CORS configurado (<code>allowedOrigins: *</code>):</strong> Permite que sites externos (como este HTML) façam <code>fetch()</code> direto para o n8n sem bloqueio do navegador.</li>
+              <li><strong>Resiliência em Produção:</strong> Em fluxos reais, adicionamos <em>Retry on Fail</em> em nós de API externa e um fluxo paralelo com <strong>Error Trigger</strong> para avisar no Slack/Discord caso algo falhe.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0;">Leve o fluxo real para dentro do seu n8n</h3>
+          <p style="color: var(--text-muted);">
+            O arquivo <code>workflow-triagem-n8n.json</code> já vem pronto com os 5 nós, notas explicativas no canvas e CORS habilitado.
+          </p>
+          <div class="actions-row">
+            <button type="button" id="copy-workflow-btn" class="btn-primary">
+              Copiar JSON do Workflow
+            </button>
+            <a href="workflow-triagem-n8n.json" download="workflow-triagem-n8n.json" class="btn-secondary">
+              Baixar workflow-triagem-n8n.json
+            </a>
+          </div>
+          <p id="copy-feedback" role="status" aria-live="polite" style="margin: 0.65rem 0 0; font-size: 0.9rem; font-weight: 600;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 2: Nível Intermediário (Tabs + Expression Playground) -->
+    <section id="intermediario" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <span class="level-badge level-int">Nível Intermediário · Anatomia dos Dados</span>
+          <h2>2. Como os dados viajam e se transformam entre os nós</h2>
+          <p>
+            Agora que você já viu a arquitetura completa, vamos entender as 4 peças intermediárias que fazem qualquer automação funcionar sem gambiarras.
+          </p>
+        </div>
+
+        <div class="tabs-wrapper">
+          <div class="tablist" role="tablist" aria-label="Tópicos intermediários de n8n">
+            <button type="button" role="tab" id="tab-json" aria-selected="true" tabindex="0">
+              1. Estrutura de Items &amp; JSON
+            </button>
+            <button type="button" role="tab" id="tab-expr" aria-selected="false" tabindex="-1">
+              2. Expressões {{ $json }}
+            </button>
+            <button type="button" role="tab" id="tab-http" aria-selected="false" tabindex="-1">
+              3. Webhook vs HTTP Request
+            </button>
+            <button type="button" role="tab" id="tab-logic" aria-selected="false" tabindex="-1">
+              4. IF, Switch e Loop
+            </button>
+          </div>
+
+          <div role="tabpanel" id="panel-json" aria-labelledby="tab-json" tabindex="0">
+            <div class="tab-panel-inner">
+              <h3 style="margin-top: 0;">Tudo no n8n é uma lista (array) de objetos <code>json</code></h3>
+              <p>
+                Diferente de scripts comuns, cada nó do n8n recebe e devolve uma <strong>lista de itens</strong>. Mesmo quando chega apenas 1 formulário, ele viaja encapsulado assim:
+              </p>
+              <pre class="code-block"><code>[
+  {
+    "json": {
+      "body": {
+        "nome": "Mariana Silva",
+        "email": "mariana@empresa.com.br",
+        "categoria": "suporte",
+        "urgencia": "alta"
+      }
+    }
+  }
+]</code></pre>
+              <p style="margin-bottom: 0; margin-top: 1rem;">
+                <strong>Regra de ouro:</strong> Se um nó retornar 3 itens na lista, o próximo nó será executado <strong>3 vezes automaticamente</strong> (uma vez para cada item), sem precisar escrever <code>for</code> manualmente.
+              </p>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-expr" aria-labelledby="tab-expr" hidden="until-found">
+            <div class="tab-panel-inner">
+              <h3 style="margin-top: 0;">Laboratório de Expressões n8n</h3>
+              <p>
+                Expressões permitem misturar texto fixo com variáveis dinâmicas usando chaves duplas <code>{{ ... }}</code>. Altere os valores abaixo para ver como uma expressão n8n é avaliada em tempo real:
+              </p>
+
+              <div class="playground-grid">
+                <div>
+                  <div class="field">
+                    <label for="pg-nome">Valor de <code>$json.nome</code></label>
+                    <input type="text" id="pg-nome" value="Carlos Eduardo">
+                  </div>
+                  <div class="field" style="margin-block-end: 0;">
+                    <label for="pg-urgencia">Valor de <code>$json.urgencia</code></label>
+                    <select id="pg-urgencia">
+                      <option value="alta">alta</option>
+                      <option value="media">media</option>
+                      <option value="baixa">baixa</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <p style="margin-top: 0; font-weight: 700; font-size: 0.9rem;">Expressão escrita no nó do n8n:</p>
+                  <pre class="code-block"><code>Olá {{ $json.nome.toUpperCase() }}, seu SLA é de {{ $json.urgencia === 'alta' ? '2 horas' : '8 horas' }}.</code></pre>
+                  <p style="margin: 0.85rem 0 0.35rem; font-weight: 700; font-size: 0.9rem;">Resultado gerado na execução:</p>
+                  <div id="pg-result" class="status-banner is-success"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-http" aria-labelledby="tab-http" hidden="until-found">
+            <div class="tab-panel-inner">
+              <h3 style="margin-top: 0;">Não confunda quem recebe com quem envia!</h3>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <caption>Diferença prática entre Webhook e HTTP Request no n8n</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Recurso</th>
+                      <th scope="col">Nó Webhook (Trigger)</th>
+                      <th scope="col">Nó HTTP Request (Action)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Papel</th>
+                      <td><strong>Recebe</strong> chamadas de fora (servidor passivo).</td>
+                      <td><strong>Chama</strong> APIs externas (cliente ativo).</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Exemplo em aula</th>
+                      <td>Este site envia um formulário para o n8n.</td>
+                      <td>O n8n consulta a API do ViaCEP, OpenAI ou Notion.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Posição no fluxo</th>
+                      <td>Sempre no início (gatilho).</td>
+                      <td>No meio ou fim do fluxo.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-logic" aria-labelledby="tab-logic" hidden="until-found">
+            <div class="tab-panel-inner">
+              <h3 style="margin-top: 0;">Tomando decisões no fluxo</h3>
+              <ul style="margin: 0; padding-inline-start: 1.25rem; display: grid; gap: 0.65rem;">
+                <li><strong>Nó IF:</strong> Divide o fluxo em apenas 2 caminhos — <code>true</code> (verdadeiro) e <code>false</code> (falso). Ideal para checagens binárias, como <em>"O e-mail é corporativo?"</em>.</li>
+                <li><strong>Nó Switch:</strong> Roteia para 3 ou mais caminhos nomeados (como fizemos com <em>Suporte</em>, <em>Comercial</em> e <em>Financeiro</em>), além de ter uma saída extra de <em>Fallback</em>.</li>
+                <li><strong>Nó Merge:</strong> Junta novamente dois caminhos separados ou cruza dados de fontes diferentes (ex.: dados do formulário + dados buscados em uma planilha).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 3: Nível Básico (Fundamentos + Setup + Checklist) -->
+    <section id="basico" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <span class="level-badge level-bas">Nível Básico · Começando do Zero</span>
+          <h2>3. Os fundamentos essenciais e como rodar na sua máquina</h2>
+          <p>
+            Se esta é a sua primeira vez abrindo o n8n, aqui estão os 3 conceitos mínimos para não se perder e o passo a passo para executar a atividade prática.
+          </p>
+        </div>
+
+        <div class="grid-3" style="margin-block-end: 1.5rem;">
+          <article class="card">
+            <h3 style="margin-top: 0;">O que é o n8n?</h3>
+            <p style="margin-bottom: 0; color: var(--text-muted);">
+              É uma plataforma de automação de fluxos de trabalho (*workflow automation*) baseada em nós visuais. Permite conectar mais de 400 serviços, APIs e modelos de IA — podendo rodar na nuvem ou gratuitamente no seu próprio servidor (*self-hosted*).
+            </p>
+          </article>
+
+          <article class="card">
+            <h3 style="margin-top: 0;">Trigger vs Action</h3>
+            <p style="margin-bottom: 0; color: var(--text-muted);">
+              Todo fluxo começa com um <strong>Trigger (Gatilho)</strong> — algo que inicia a automação (um horário agendado, um e-mail recebido ou um Webhook). Depois vêm as <strong>Actions (Ações)</strong>, que transformam dados ou executam tarefas.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3 style="margin-top: 0;">Test URL vs Production URL</h3>
+            <p style="margin-bottom: 0; color: var(--text-muted);">
+              No nó Webhook, a <strong>Test URL</strong> só funciona quando você clica em <em>Listen for test event</em> (ótimo para depurar vendo os dados na tela). A <strong>Production URL</strong> funciona 24h assim que você ativa o workflow no botão <em>Active</em>.
+            </p>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top: 0;">Como subir o n8n em 1 minuto</h3>
+            <p style="color: var(--text-muted);">Escolha uma das duas opções no seu terminal (requer Node.js 18+ ou Docker):</p>
+            <p style="margin-bottom: 0.35rem; font-weight: 700; font-size: 0.9rem;">Opção A — Rápida com Node.js (npx):</p>
+            <pre class="code-block" style="margin-block-end: 1rem;"><code>npx n8n</code></pre>
+            <p style="margin-bottom: 0.35rem; font-weight: 700; font-size: 0.9rem;">Opção B — Isolada com Docker:</p>
+            <pre class="code-block"><code>docker run -it --rm --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n n8nio/n8n</code></pre>
+            <p style="margin-bottom: 0; margin-top: 0.85rem; font-size: 0.9rem; color: var(--text-muted);">
+              Depois, acesse <code>http://localhost:5678</code> no navegador, crie um workflow novo, clique nos 3 pontinhos (<code>...</code>) → <strong>Import from File</strong> e selecione o arquivo <code>workflow-triagem-n8n.json</code>.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top: 0;">Checklist da Atividade de Aula</h3>
+            <p style="color: var(--text-muted); margin-top: 0;">Seu progresso fica salvo automaticamente neste navegador:</p>
+            <ul class="checklist" id="class-checklist">
+              <li class="checklist-item">
+                <input type="checkbox" id="chk-1">
+                <label for="chk-1">1. Testei o formulário no Modo Simulador e observei os 5 nós.</label>
+              </li>
+              <li class="checklist-item">
+                <input type="checkbox" id="chk-2">
+                <label for="chk-2">2. Inspecionei o código JavaScript e a expressão do Switch no Nível Avançado.</label>
+              </li>
+              <li class="checklist-item">
+                <input type="checkbox" id="chk-3">
+                <label for="chk-3">3. Subi o n8n local (<code>npx n8n</code> ou Docker) e importei o <code>.json</code>.</label>
+              </li>
+              <li class="checklist-item">
+                <input type="checkbox" id="chk-4">
+                <label for="chk-4">4. Cliquei em <em>Listen for test event</em> e disparei pelo "Webhook real" aqui no site.</label>
+              </li>
+              <li class="checklist-item">
+                <input type="checkbox" id="chk-5">
+                <label for="chk-5">5. Desafio extra: alterei o texto da resposta no nó <em>Respond to Webhook</em>.</label>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 4: Sites Oficiais e Canais do YouTube -->
+    <section id="recursos" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <span class="level-badge level-adv">Curadoria Verificada · Referências</span>
+          <h2>Sites Oficiais e Canais do YouTube para continuar estudando</h2>
+          <p>
+            Seleção de referências oficiais e criadores de conteúdo em português e inglês focados em n8n, APIs, self-hosted e agentes de IA.
+          </p>
+        </div>
+
+        <h3 style="margin-top: 0;">Sites e Documentação Oficial</h3>
+        <div class="grid-3" style="margin-block-end: 2.25rem;">
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Site Oficial</span>
+              <h3>n8n.io</h3>
+              <p>Página principal da plataforma, visão geral de integrações, biblioteca de templates e planos Cloud/Self-hosted.</p>
+            </div>
+            <a class="resource-link" href="https://n8n.io" target="_blank" rel="noopener noreferrer">
+              Acessar n8n.io ↗
+            </a>
+          </article>
+
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Documentação</span>
+              <h3>docs.n8n.io</h3>
+              <p>Guia oficial completo sobre nós, expressões JavaScript, Webhooks, variáveis de ambiente e deploy com Docker.</p>
+            </div>
+            <a class="resource-link" href="https://docs.n8n.io/" target="_blank" rel="noopener noreferrer">
+              Abrir Documentação ↗
+            </a>
+          </article>
+
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Fórum &amp; Ajuda</span>
+              <h3>n8n Community</h3>
+              <p>Comunidade oficial para tirar dúvidas sobre erros de fluxo, integrações personalizadas e hospedagem em VPS.</p>
+            </div>
+            <a class="resource-link" href="https://community.n8n.io/" target="_blank" rel="noopener noreferrer">
+              Visitar Comunidade ↗
+            </a>
+          </article>
+        </div>
+
+        <h3>Canais no YouTube sobre n8n</h3>
+        <div class="grid-3">
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Oficial · Inglês</span>
+              <h3>n8n (@n8n-io)</h3>
+              <p>Canal oficial do n8n com lançamentos de recursos, tutoriais de Agentes de IA e boas práticas diretamente do time criador.</p>
+            </div>
+            <a class="resource-link" href="https://www.youtube.com/@n8n-io" target="_blank" rel="noopener noreferrer">
+              Ver canal @n8n-io ↗
+            </a>
+          </article>
+
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Brasil · Técnico</span>
+              <h3>Autotic (@Autotic)</h3>
+              <p>Um dos canais mais técnicos do Brasil sobre n8n: playlists de "Intensivão de n8n", Docker, self-hosted e integrações avançadas.</p>
+            </div>
+            <a class="resource-link" href="https://www.youtube.com/@Autotic" target="_blank" rel="noopener noreferrer">
+              Ver canal @Autotic ↗
+            </a>
+          </article>
+
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Brasil · IA &amp; APIs</span>
+              <h3>Anderson Adelino (@oandersonadelino)</h3>
+              <p>Aulas estruturadas sobre agentes de IA no n8n, requisições HTTP, Webhooks e atendimento automatizado.</p>
+            </div>
+            <a class="resource-link" href="https://www.youtube.com/@oandersonadelino" target="_blank" rel="noopener noreferrer">
+              Ver canal @oandersonadelino ↗
+            </a>
+          </article>
+
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Brasil · Negócios</span>
+              <h3>Pablo Cabral (@PabloCabral)</h3>
+              <p>Tutoriais práticos focados em captação de leads, fluxos de negócio, credenciais e uso de IA aplicada.</p>
+            </div>
+            <a class="resource-link" href="https://www.youtube.com/@PabloCabral" target="_blank" rel="noopener noreferrer">
+              Ver canal @PabloCabral ↗
+            </a>
+          </article>
+
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Brasil · Produtividade</span>
+              <h3>Ícaro da Hora (@icaro_dahora)</h3>
+              <p>Vídeos diretos ao ponto resolvendo cenários empresariais reais, organização de tarefas e automações do dia a dia.</p>
+            </div>
+            <a class="resource-link" href="https://www.youtube.com/@icaro_dahora" target="_blank" rel="noopener noreferrer">
+              Ver canal @icaro_dahora ↗
+            </a>
+          </article>
+
+          <article class="resource-card">
+            <div>
+              <span class="resource-tag">Brasil · IA Generativa</span>
+              <h3>Luciana Papini (YouTube)</h3>
+              <p>Conteúdos dinâmicos conectando n8n à inteligência artificial generativa e produtividade estratégica.</p>
+            </div>
+            <a class="resource-link" href="https://www.youtube.com/results?search_query=Luciana+Papini+n8n" target="_blank" rel="noopener noreferrer">
+              Buscar no YouTube ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>n8n Lab</strong> — Material didático prático (Engenharia Reversa: Avançado → Básico).</span>
+      <a href="#topo" style="color: inherit;">Voltar ao topo ↑</a>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

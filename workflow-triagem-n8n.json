@@ -1,0 +1,354 @@
+{
+  "name": "Aula Pratica - Triagem Inteligente de Chamados",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Entrada (Webhook)\nRecebe os dados enviados pelo formulário do site via POST.\n\n**Dica de Aula:**\n- Use a **Test URL** enquanto edita.\n- Clique em *Listen for test event* antes de enviar pelo site.",
+        "height": 220,
+        "width": 280,
+        "color": 4
+      },
+      "id": "sticky-entrada",
+      "name": "Nota - Entrada",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 120]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triagem-aula",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "node-webhook",
+      "name": "Webhook - Receber Chamado",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 380],
+      "webhookId": "triagem-aula-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza os dados vindos do formulário web\nconst body = $input.first().json.body ?? $input.first().json;\n\nconst nome = (body.nome || 'Visitante').trim();\nconst email = (body.email || '').trim().toLowerCase();\nconst categoria = (body.categoria || 'suporte').toLowerCase();\nconst urgencia = (body.urgencia || 'media').toLowerCase();\nconst mensagem = (body.mensagem || '').trim();\n\n// Gera um protocolo único e calcula score de prioridade\nconst protocolo = 'N8N-' + Date.now().toString(36).toUpperCase();\nconst pesoUrgencia = urgencia === 'alta' ? 90 : urgencia === 'media' ? 50 : 20;\n\nreturn [\n  {\n    json: {\n      protocolo,\n      nome,\n      email,\n      categoria,\n      urgencia,\n      mensagem,\n      score_prioridade: pesoUrgencia,\n      recebido_em: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "node-code",
+      "name": "Code - Normalizar e Gerar Protocolo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 380]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.categoria }}",
+                    "rightValue": "suporte",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Suporte"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.categoria }}",
+                    "rightValue": "comercial",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Comercial"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.categoria }}",
+                    "rightValue": "financeiro",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Financeiro"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "node-switch",
+      "name": "Switch - Rotear Categoria",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [740, 380]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eq-sup",
+              "name": "equipe_destino",
+              "value": "Engenharia & Suporte N2",
+              "type": "string"
+            },
+            {
+              "id": "sla-sup",
+              "name": "sla_horas",
+              "value": "={{ $json.urgencia === 'alta' ? 2 : 8 }}",
+              "type": "number"
+            },
+            {
+              "id": "msg-sup",
+              "name": "resumo_resposta",
+              "value": "=Olá {{ $json.nome }}, seu chamado técnico ({{ $json.protocolo }}) foi encaminhado para Engenharia & Suporte N2.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "node-set-suporte",
+      "name": "Set - Rota Suporte",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1040, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eq-com",
+              "name": "equipe_destino",
+              "value": "Time Comercial & SDR",
+              "type": "string"
+            },
+            {
+              "id": "sla-com",
+              "name": "sla_horas",
+              "value": 4,
+              "type": "number"
+            },
+            {
+              "id": "msg-com",
+              "name": "resumo_resposta",
+              "value": "=Olá {{ $json.nome }}, recebemos seu contato comercial ({{ $json.protocolo }}). Um consultor responderá em até 4h.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "node-set-comercial",
+      "name": "Set - Rota Comercial",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1040, 380]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eq-fin",
+              "name": "equipe_destino",
+              "value": "Controladoria & Financeiro",
+              "type": "string"
+            },
+            {
+              "id": "sla-fin",
+              "name": "sla_horas",
+              "value": 12,
+              "type": "number"
+            },
+            {
+              "id": "msg-fin",
+              "name": "resumo_resposta",
+              "value": "=Olá {{ $json.nome }}, sua solicitação financeira ({{ $json.protocolo }}) está na fila da Controladoria.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "node-set-financeiro",
+      "name": "Set - Rota Financeiro",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1040, 560]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"status\": \"processado_pelo_n8n\",\n  \"protocolo\": $json.protocolo,\n  \"equipe_destino\": $json.equipe_destino,\n  \"sla_horas\": $json.sla_horas,\n  \"score_prioridade\": $json.score_prioridade,\n  \"mensagem_retorno\": $json.resumo_resposta,\n  \"recebido_em\": $json.recebido_em\n} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-respond",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1340, 380]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Processamento & Resposta\n- **Code:** Limpa texto e gera protocolo.\n- **Switch:** Separa por departamento.\n- **Respond to Webhook:** Devolve o JSON para o site exibir na tela.",
+        "height": 200,
+        "width": 340,
+        "color": 6
+      },
+      "id": "sticky-saida",
+      "name": "Nota - Saida",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [980, 720]
+    }
+  ],
+  "connections": {
+    "Webhook - Receber Chamado": {
+      "main": [
+        [
+          {
+            "node": "Code - Normalizar e Gerar Protocolo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Normalizar e Gerar Protocolo": {
+      "main": [
+        [
+          {
+            "node": "Switch - Rotear Categoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch - Rotear Categoria": {
+      "main": [
+        [
+          {
+            "node": "Set - Rota Suporte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Rota Comercial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Rota Financeiro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Rota Suporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Rota Suporte": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Rota Comercial": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Rota Financeiro": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [
+    {
+      "name": "aula-pratica"
+    }
+  ]
+}
